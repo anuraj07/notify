@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,7 +14,10 @@ val appVersionName = (project.findProperty("versionName") as? String)
     ?: "1.0"
 
 val keystorePath = System.getenv("KEYSTORE_PATH") ?: (project.findProperty("KEYSTORE_PATH") as? String)
-val hasReleaseKeystore = !keystorePath.isNullOrBlank() && java.io.File(keystorePath).exists()
+val releaseKeystore = keystorePath
+    ?.takeIf { it.isNotBlank() }
+    ?.let { File(it) }
+    ?.takeIf { it.exists() }
 
 android {
     namespace = "com.deep.notify"
@@ -33,9 +38,9 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKeystore) {
+        releaseKeystore?.let { keystoreFile ->
             create("release") {
-                storeFile = java.io.File(keystorePath)
+                storeFile = keystoreFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: (project.findProperty("KEYSTORE_PASSWORD") as? String)
                 keyAlias = System.getenv("KEY_ALIAS") ?: (project.findProperty("KEY_ALIAS") as? String)
                 keyPassword = System.getenv("KEY_PASSWORD") ?: (project.findProperty("KEY_PASSWORD") as? String)
@@ -46,7 +51,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (hasReleaseKeystore) {
+            signingConfig = if (releaseKeystore != null) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
